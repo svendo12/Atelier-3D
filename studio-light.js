@@ -3,11 +3,16 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 
 export const LIGHT_DEFAULTS = {
   lightEnabled: false, lightColor: '#ffffff', lightIntensity: 100, lightFill: 25,
-  lightX: -1.5, lightY: 3.2, lightZ: 1.4
+  lightX: -1.5, lightY: 3.2, lightZ: 1.4, lightShadow: 100
+};
+export const LIGHT_PRESETS = {
+  neutral: { ...LIGHT_DEFAULTS, lightEnabled: true, lightIntensity: 58, lightFill: 82, lightShadow: 48, lightX: -1.4, lightY: 4.2, lightZ: 3.4 },
+  study: { ...LIGHT_DEFAULTS, lightEnabled: true, lightIntensity: 110, lightFill: 24, lightShadow: 92, lightX: -3.4, lightY: 4.4, lightZ: 1.9 }
 };
 export const LIGHT_FIELDS = [
   { key: 'lightIntensity', label: 'Intensität', min: 0, max: 250, step: 1, unit: ' %' },
   { key: 'lightFill', label: 'Grundlicht', min: 0, max: 100, step: 1, unit: ' %' },
+  { key: 'lightShadow', label: 'Schattenstärke', min: 0, max: 100, step: 1, unit: ' %' },
   { key: 'lightX', label: 'Links / rechts (X)', min: -7, max: 7, step: 0.1, unit: '' },
   { key: 'lightY', label: 'Höhe (Y)', min: 0.2, max: 7, step: 0.1, unit: '' },
   { key: 'lightZ', label: 'Vorne / hinten (Z)', min: -7, max: 7, step: 0.1, unit: '' }
@@ -60,10 +65,12 @@ export function createStudioLight({ scene, camera, canvas, orbit, ambient, key, 
   }
 
   return {
+    setCamera(camera) { transform.camera = camera; },
     apply(settings, model, toon) {
       lamp.visible = settings.lightEnabled;
       lamp.color.set(settings.lightColor);
       lamp.intensity = 45 * settings.lightIntensity / 100;
+      lamp.shadow.intensity = key.shadow.intensity = settings.lightShadow / 100;
       lamp.position.set(settings.lightX, settings.lightY, settings.lightZ);
       lamp.target.position.set(0, (1.58 + (settings.legs - 1) * 0.65) * settings.height, 0);
       if (lamp.position.distanceToSquared(lamp.target.position) < 0.0001) lamp.target.position.y -= 0.2;

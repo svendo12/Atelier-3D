@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rigPoseKey } from './pose-sides.mjs';
 
 const segments = [
   ['head', 'headTip'], ['spine', 'head'],
@@ -118,7 +119,7 @@ function makeLimbDrag(character, part, worldPoint, camera, viewport, field, getV
   };
 }
 
-export function enablePoseDrag({ canvas, camera, controls, fields, getCharacter, getValue, getLimit, getLimbMode, updatePose, savePose }) {
+export function enablePoseDrag({ canvas, getCamera, controls, fields, getCharacter, getValue, getLimit, getLimbMode, updatePose, savePose }) {
   const raycaster = new THREE.Raycaster();
   const limits = Object.fromEntries(fields.map(field => [field.key, field]));
   let drag;
@@ -129,6 +130,7 @@ export function enablePoseDrag({ canvas, camera, controls, fields, getCharacter,
     const pointer = new THREE.Vector2(event.clientX, event.clientY);
     const character = getCharacter();
     if (!character) return;
+    const camera = getCamera();
     const hit = pickBodyPart(character, camera, pointer, viewport, raycaster);
     if (!hit) return;
 
@@ -145,8 +147,9 @@ export function enablePoseDrag({ canvas, camera, controls, fields, getCharacter,
     } else {
       const mode = event.ctrlKey ? 'twist' : event.shiftKey ? 'alternate' : getLimbMode();
       const movement = limbModes[part];
-      const key = movement?.[mode] ?? movement?.standard ?? part;
-      if (movement?.twist === key) {
+      const rigKey = movement?.[mode] ?? movement?.standard ?? part;
+      const key = rigPoseKey(rigKey);
+      if (movement?.twist === rigKey) {
         const start = getValue(key);
         calculate = delta => ({ [key]: start + delta.x * 0.55 });
       } else {

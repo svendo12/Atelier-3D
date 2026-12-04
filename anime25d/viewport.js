@@ -1,17 +1,35 @@
 import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, OrthographicCamera, Scene, Color } from 'three';
 import { createDemoFigure } from './demo-figure.js';
 import { createAssetRetargeter, createRigProjection } from './rig-map.js';
-import { loadCharacterAsset } from './character-asset.js?v=2532';
+import { loadCharacterAsset } from './character-asset.js';
+import { faceAttachments } from './face-settings.js';
+import { bindPoseCorrections } from './pose-corrections.js';
+import { bindLimbVariants, NO_LIMB_OVERRIDES } from './limb-variants.js';
+import { DEFAULT_ANIME_GAZE, loadEyeGaze } from './eye-gaze.js';
+import { DEFAULT_HAIR_MOTION, bindHairMotion } from './hair-motion.js';
 
 const openBoneURL = 'https://esm.sh/@openbone/three@0.4.13?bundle&external=three';
 const minFrameWidth = 310;
 
-export async function createAnimeViewport({ bones, hips, modelId, model }) {
+export async function createAnimeViewport({ bones, hips, modelId, model, source, diagnosticLayers }) {
   const { OpenBoneObject3D, prepareTexture } = await import(openBoneURL);
-  const { asset, order, depth, rig, credits, hairIds, hairPreviewError } = model?.manifest
-    ? await loadCharacterAsset(model.manifest, prepareTexture, { modelId, hairPreview: model.hairPreview })
+  const createRigDiagnostics = diagnosticLayers && (await import('./creator/rig-diagnostics.js')).createRigDiagnostics;
+  const { asset, order, depth, rig, credits, hairIds, hairPreviewError, hairMotionProfile,
+    expressionConfig, faceExpressionsError, correctionRules, correctionError, variants = [] } = model?.manifest
+    ? await loadCharacterAsset(model.manifest, prepareTexture, {
+      modelId, hairPreview: model.hairPreview, faceExpressions: model.faceExpressions, poseCorrections: model.poseCorrections, source
+    })
     : createDemoFigure(prepareTexture);
   let figure;
+  let applyGaze;
+  let eyeGazeError = false;
+  if (model?.eyeGaze && expressionConfig) {
+    try {
+      applyGaze = await loadEyeGaze(model.eyeGaze, modelId, expressionConfig, asset.textures, source);
+    } catch {
+      eyeGazeError = true;
+    }
+  }
   try {
     figure = await OpenBoneObject3D.from(asset, { scripts: 'none', audio: false, depthTest: false });
   } catch (error) {
@@ -20,14 +38,23 @@ export async function createAnimeViewport({ bones, hips, modelId, model }) {
   }
 
   const scene = new Scene();
-  scene.background = new Color('#1a1f2c');
+  const background = new Color('#1a1f2c');
+  scene.background = background;
   scene.add(figure);
   const camera = new OrthographicCamera(-330, 330, 305, -305, .1, 100);
   camera.position.z = 20;
-  const projection = createRigProjection(bones, hips, model?.articulatedFeet);
+  const diagnostics = createRigDiagnostics?.(figure, asset.textures, diagnosticLayers, scene);
+  const projection = createRigProjection(bones, hips, {
+    articulatedFeet: model?.articulatedFeet, stabilizeLimbs: rig?.has('leftWrist'),
+    trackLandmarks: Boolean(correctionRules || diagnostics || variants.length), trackVariantAxes: Boolean(variants.length)
+  });
+  const applyCorrections = bindPoseCorrections(figure.skeleton.drawOrder, correctionRules);
+  const applyVariants = bindLimbVariants(figure.skeleton.drawOrder, variants);
   const retarget = rig && createAssetRetargeter(rig, model?.headMinScale);
   const clothingSlots = figure.skeleton.drawOrder.filter(slot => Object.hasOwn(model?.clothing ?? {}, slot.data.id));
   const hairSlots = figure.skeleton.drawOrder.filter(slot => hairIds?.has(slot.data.id));
+  const motion = bindHairMotion(figure.skeleton, hairMotionProfile);
+  const faceSlots = figure.skeleton.drawOrder.filter(slot => expressionConfig?.slots.has(slot.data.id));
   for (const slot of hairSlots) slot.attachmentName = null;
 
   const guideGeometry = new BufferGeometry();
@@ -45,12 +72,15 @@ export async function createAnimeViewport({ bones, hips, modelId, model }) {
   let frameCenterX = 0;
   let frameBottom = asset.doc.originY - asset.doc.height;
   let frameTop = asset.doc.originY;
+  let panX = 0, panY = 0;
+  let wireframeVisible = false;
+  let renderedFrames, renderedLandmarks;
 
   function resize(width, height) {
     if (width && height) aspect = width / height;
     const halfHeight = Math.max((frameTop - frameBottom) / 2, frameWidth / (aspect * 2));
-    camera.position.x = frameCenterX;
-    camera.position.y = (frameBottom + frameTop) / 2;
+    camera.position.x = frameCenterX + 2 * halfHeight * aspect * panX / 100;
+    camera.position.y = (frameBottom + frameTop) / 2 + 2 * halfHeight * panY / 100;
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
@@ -64,10 +94,41 @@ export async function createAnimeViewport({ bones, hips, modelId, model }) {
     credits,
     hairPreview: hairSlots.length > 0,
     hairPreviewError,
+    hairMotion: Boolean(motion),
+    faceExpressions: faceSlots.length > 0,
+    faceExpressionsError,
+    eyeGaze: Boolean(applyGaze),
+    eyeGazeError,
+    correctionCount: correctionRules?.size ?? 0,
+    correctionError,
+    variants,
+    jointFrames: () => renderedFrames,
     resize,
-    update(showRig, clothing, showHair = false) {
+    setFrontView(zoom, x, y) {
+      camera.zoom = zoom / 100;
+      panX = x;
+      panY = y;
+      resize();
+    },
+    setBackground(color) {
+      scene.background = color === null ? null : background.set(color);
+    },
+    diagnostics: diagnostics && {
+      neutral: () => diagnostics.neutral(renderedFrames, renderedLandmarks),
+      analyze: (baseline, isNeutral) => diagnostics.analyze(renderedFrames, renderedLandmarks, baseline, isNeutral),
+      position(id) {
+        const point = renderedFrames?.get(id);
+        if (!point) return;
+        return [100 * (point.x - camera.position.x - camera.left) / (camera.right - camera.left),
+          100 * (camera.position.y + camera.top - point.y) / (camera.top - camera.bottom)];
+      }
+    },
+    update({ showRig, showWireframe, clothing, showHair, face, blinking, gaze = DEFAULT_ANIME_GAZE,
+      hairMotion = DEFAULT_HAIR_MOTION, limbVariants = NO_LIMB_OVERRIDES }) {
       const source = projection();
       const { frames, order: dynamic, chains, warning } = retarget ? retarget(source) : source;
+      renderedFrames = frames;
+      renderedLandmarks = source.landmarks;
       // The source 3D hierarchy has already solved the pose. Supply its projected
       // world frames while OpenBone evaluates the attachment weights.
       for (const bone of figure.skeleton.bones) bone.world = frames.get(bone.data.id);
@@ -75,6 +136,17 @@ export async function createAnimeViewport({ bones, hips, modelId, model }) {
         slot.attachmentName = clothing?.[slot.data.id] === false ? null : slot.data.attachment;
       }
       for (const slot of hairSlots) slot.attachmentName = showHair ? slot.data.attachment : null;
+      if (motion) {
+        const head = frames.get('head');
+        motion.setTarget(head, source.headFacing, (head.x - frames.get('torso').x) / asset.doc.width, showHair, hairMotion);
+      }
+      if (faceSlots.length) {
+        const attachments = faceAttachments(expressionConfig, face, blinking, Boolean(applyGaze && (gaze.x || gaze.y)));
+        applyGaze?.(attachments, gaze);
+        for (const slot of faceSlots) slot.attachmentName = attachments?.[slot.data.id] ?? null;
+      }
+      applyCorrections?.(source.landmarks);
+      applyVariants?.(source.landmarks, limbVariants);
       const rank = id => retarget ? (depth[id] ? dynamic[depth[id]] + order[id] / 10000 : order[id])
         : dynamic[id] ?? order[id];
       figure.skeleton.drawOrder.sort((a, b) => rank(a.data.id) - rank(b.data.id));
@@ -114,14 +186,35 @@ export async function createAnimeViewport({ bones, hips, modelId, model }) {
       guideGeometry.setDrawRange(0, i);
       guidePoints.needsUpdate = true;
       resize();
+      wireframeVisible = Boolean(showWireframe);
+      diagnostics?.setWireframe(wireframeVisible);
       return warning;
     },
-    render(renderer) { renderer.render(scene, camera); },
+    advance(dt) {
+      if (motion?.advance(dt)) figure.redraw();
+    },
+    resetHairMotion() {
+      if (!motion) return;
+      motion.reset();
+      figure.redraw();
+    },
+    render(renderer, includeGuides = true) {
+      if (includeGuides) { renderer.render(scene, camera); return; }
+      const showRig = guide.visible;
+      guide.visible = false;
+      if (wireframeVisible) diagnostics?.setWireframe(false);
+      try { renderer.render(scene, camera); }
+      finally {
+        guide.visible = showRig;
+        if (wireframeVisible) diagnostics?.setWireframe(true);
+      }
+    },
     dispose() {
       figure.dispose();
       for (const texture of asset.textures.values()) texture.dispose();
       guideGeometry.dispose();
       guideMaterial.dispose();
+      diagnostics?.dispose();
       scene.clear();
     }
   };

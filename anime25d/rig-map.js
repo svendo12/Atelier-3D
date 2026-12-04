@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 
 export const pixelsPerUnit = 150;
 const neutralArm = Math.PI / 15;
@@ -35,6 +35,19 @@ export const bindJoints = new Map([
   ...chain('left', -1), ...chain('right', 1)
 ].map(bone => [bone.id, bone]));
 
+const sides = ['left', 'right'];
+export const poseLandmarkNames = new Set(['pelvis', 'torso', 'head', ...sides.flatMap(side =>
+  ['Arm', 'Elbow', 'Hand', 'Palm', 'PalmNormal', 'Thigh', 'Knee', 'Foot', 'Toe', 'FootForward'].map(part => side + part))]);
+const limbHinges = sides.flatMap(side => [
+  ['Elbow', 'Arm', 'Forearm'], ['Wrist', 'Forearm', 'Hand'],
+  ['Knee', 'Thigh', 'Shin'], ['Ankle', 'Shin', 'Foot']
+].map(parts => parts.map(part => side + part)));
+
+export const terminalHinges = new Map(limbHinges.filter(([id]) => !bindJoints.has(id)).map(([id, parent, tip]) => {
+  const { x, y } = bindJoints.get(tip);
+  return [id, joint(id, parent, x, y, bindJoints.get(parent).angle)];
+}));
+
 export function bindLocal(boneId, x, y, rig = bindJoints) {
   const bone = rig.get(boneId);
   const cos = Math.cos(bone.angle), sin = Math.sin(bone.angle);
@@ -58,10 +71,12 @@ export function createAssetRetargeter(rig, headMinScale = 0) {
   const restTorso = rig.get('torso');
   const modelScale = Math.hypot(restHead.x - restTorso.x, restHead.y - restTorso.y) /
     (bindJoints.get('head').y - bindJoints.get('torso').y);
-  const links = [...rig.values()].map(bone => ({
+  const links = [...rig.values()].filter(bone => bindJoints.has(bone.id)).map(bone => ({
     bone, reference: bindJoints.get(bone.id),
     offset: bone.parent && bindLocal(bone.parent, bone.x, bone.y, rig)
   }));
+  const correctedHinges = rig.has('leftWrist') ? limbHinges.map(([joint, upper, lower]) =>
+    ({ joint: rig.get(joint), upper: rig.get(upper), lower: rig.get(lower) })) : [];
   const mainChains = [['pelvis', 'torso', 'head']];
   const limbChains = ['left', 'right'].flatMap(side => [
     ['head', side + 'Arm', side + 'Elbow', side + 'Hand'],
@@ -73,7 +88,8 @@ export function createAssetRetargeter(rig, headMinScale = 0) {
     for (const { bone, reference, offset } of links) {
       const pose = source.frames.get(bone.id);
       const parent = frames.get(bone.parent);
-      const yaw = Math.atan2(pose.c, pose.a) - reference.angle + bone.angle;
+      // The transverse axis retains the direction at zero projected length.
+      const yaw = Math.atan2(-pose.b, pose.d) - reference.angle + bone.angle;
       const minimum = bone.id === 'head' ? headMinScale : 0;
       const across = Math.max(minimum, Math.hypot(pose.b, pose.d));
       const along = Math.max(minimum, Math.hypot(pose.a, pose.c));
@@ -83,6 +99,24 @@ export function createAssetRetargeter(rig, headMinScale = 0) {
       const y = parent ? parent.y + parent.c * offset[0] + parent.d * offset[1]
         : bone.y + (pose.y - reference.y) * modelScale;
       frames.set(bone.id, { a: cos * along, b: -sin * across, c: sin * along, d: cos * across, x, y });
+    }
+    for (const { joint, upper, lower } of correctedHinges) {
+      const a = frames.get(upper.id);
+      const b = frames.get(lower.id);
+      const before = Math.atan2(-a.b, a.d) - upper.angle;
+      const after = Math.atan2(-b.b, b.d) - lower.angle;
+      const alignment = Math.cos(after - before);
+      // A true bisector becomes ambiguous when both painted segments overlap.
+      // Lean toward the proximal direction so the joint does not flip there.
+      const bias = .5 - .07 * (1 - MathUtils.smoothstep(alignment, -1, -.66));
+      const yaw = joint.angle + Math.atan2(
+        MathUtils.lerp(Math.sin(before), Math.sin(after), bias),
+        MathUtils.lerp(Math.cos(before), Math.cos(after), bias)
+      );
+      const along = MathUtils.lerp(Math.hypot(a.a, a.c), Math.hypot(b.a, b.c), .5);
+      const across = MathUtils.lerp(Math.hypot(a.b, a.d), Math.hypot(b.b, b.d), .5) * (1.04 - .04 * alignment);
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      frames.set(joint.id, { a: cos * along, b: -sin * across, c: sin * along, d: cos * across, x: b.x, y: b.y });
     }
     function end(id) {
       const frame = frames.get(id), bone = rig.get(id);
@@ -96,7 +130,9 @@ export function createAssetRetargeter(rig, headMinScale = 0) {
   };
 }
 
-export function createRigProjection(bones, hips, articulatedFeet = false) {
+export function createRigProjection(bones, hips, {
+  articulatedFeet = false, stabilizeLimbs = false, trackLandmarks = false, trackVariantAxes = false
+} = {}) {
   const world = node => node.getWorldPosition(new Vector3()).multiplyScalar(pixelsPerUnit);
   const local = (node, x, y, z) => node.localToWorld(new Vector3(x, y, z)).multiplyScalar(pixelsPerUnit);
   const front = new Vector3(0, 0, 1);
@@ -106,14 +142,28 @@ export function createRigProjection(bones, hips, articulatedFeet = false) {
   function frame(id, origin, cos, sin, along = 1, across = 1) {
     results.set(id, { a: cos * along, b: -sin * across, c: sin * along, d: cos * across, x: origin.x, y: origin.y });
   }
-  function segment(id, origin, end, width = 1) {
+  function segment(id, origin, end, support) {
     const delta = end.clone().sub(origin);
     const projected = Math.hypot(delta.x, delta.y);
     const rest = bindJoints.get(id);
-    const angle = projected > .01 ? Math.atan2(delta.y, delta.x) : rest.angle;
-    const fraction = projected / Math.max(.01, delta.length());
+    const length = Math.max(.01, delta.length());
+    const fraction = projected / length;
     shortened ||= fraction < .38;
-    frame(id, origin, Math.cos(angle), Math.sin(angle), Math.max(.18, projected / rest.length), width);
+    let angle = projected > .01 ? Math.atan2(delta.y, delta.x) : rest.angle;
+    const projectedScale = projected / rest.length;
+    const along = stabilizeLimbs ? Math.min(1, projectedScale) : Math.max(.18, projectedScale);
+    let across = 1;
+    if (stabilizeLimbs && support !== undefined) {
+      across = .92 + .08 * Math.sqrt(along);
+      // Stabilize the otherwise ambiguous orientation near the view axis only.
+      // The magnitude of this directional aid never affects segment length.
+      const guide = support;
+      const bias = .16 * (1 - MathUtils.smoothstep(fraction, .02, .22));
+      const x = delta.x / length + Math.cos(guide) * bias;
+      const y = delta.y / length + Math.sin(guide) * bias;
+      angle = Math.hypot(x, y) < .01 ? guide : Math.atan2(y, x);
+    }
+    frame(id, origin, Math.cos(angle), Math.sin(angle), along, across);
     return angle;
   }
   function hinge(id, point, a, b) {
@@ -134,6 +184,7 @@ export function createRigProjection(bones, hips, articulatedFeet = false) {
     const hipCenter = world(hips);
     const waist = world(bones.spine);
     const neck = world(bones.head);
+    const landmarks = trackLandmarks ? { pelvis: hipCenter, torso: waist, head: neck } : undefined;
     const hipLine = world(bones.rightLeg).sub(world(bones.leftLeg));
     const shoulderLine = world(bones.rightArm).sub(world(bones.leftArm));
     const up = neck.clone().sub(waist);
@@ -143,14 +194,17 @@ export function createRigProjection(bones, hips, articulatedFeet = false) {
 
     const order = {};
     const chains = [];
-    for (const side of ['left', 'right']) {
+    for (const side of sides) {
+      // A nearly transverse support keeps the direction stable through the depth axis.
+      const outward = side === 'left' ? -1.22 : 1.22;
       const shoulder = world(bones[side + 'Arm']);
       const elbow = world(bones[side + 'Elbow']);
       const wrist = world(bones[side + 'Hand']);
       const palm = local(bones[side + 'Hand'], 0, -.22, 0);
       const upperAngle = segment(side + 'Arm', shoulder, elbow);
-      const foreAngle = segment(side + 'Forearm', elbow, wrist);
-      segment(side + 'Hand', wrist, palm);
+      const armSupport = upperAngle + outward;
+      const foreAngle = segment(side + 'Forearm', elbow, wrist, armSupport);
+      segment(side + 'Hand', wrist, palm, armSupport);
       hinge(side + 'Elbow', elbow, upperAngle, foreAngle);
 
       const thigh = world(bones[side + 'Leg']);
@@ -160,9 +214,19 @@ export function createRigProjection(bones, hips, articulatedFeet = false) {
       const toe = articulatedFeet ? local(foot, 0, -.1067 / foot.scale.y, 0)
         : local(bones[side + 'Knee'], foot.position.x, foot.position.y - .1067, foot.position.z);
       const thighAngle = segment(side + 'Thigh', thigh, knee);
-      const shinAngle = segment(side + 'Shin', knee, ankle);
-      segment(side + 'Foot', ankle, toe);
+      const legSupport = thighAngle + outward;
+      const shinAngle = segment(side + 'Shin', knee, ankle, legSupport);
+      segment(side + 'Foot', ankle, toe, legSupport);
       hinge(side + 'Knee', knee, thighAngle, shinAngle);
+      if (landmarks) Object.assign(landmarks, {
+        [side + 'Arm']: shoulder, [side + 'Elbow']: elbow, [side + 'Hand']: wrist, [side + 'Palm']: palm,
+        [side + 'Thigh']: thigh, [side + 'Knee']: knee, [side + 'Foot']: ankle, [side + 'Toe']: toe
+      });
+      if (landmarks && trackVariantAxes) {
+        const footForward = front.clone().applyQuaternion(foot.getWorldQuaternion(new Quaternion()));
+        landmarks[side + 'PalmNormal'] = local(bones[side + 'Hand'], 0, 0, 1);
+        landmarks[side + 'FootForward'] = ankle.clone().add(footForward);
+      }
 
       const armDepth = (.18 * shoulder.z + .32 * elbow.z + .5 * wrist.z - waist.z) / pixelsPerUnit;
       const legDepth = (.52 * knee.z + .48 * ankle.z - hipCenter.z) / pixelsPerUnit;
@@ -178,6 +242,7 @@ export function createRigProjection(bones, hips, articulatedFeet = false) {
     const limitations = [];
     if (headFront.z < .77 || torsoFront.z < .77) limitations.push('Starke Drehung: Die Zeichnung zeigt weiterhin die Vorderseite.');
     if (shortened) limitations.push('Starke Verkürzung: Gelenke können sich in der Vorderansicht überdecken.');
-    return { frames: results, order, chains: [[hipCenter, waist, neck], ...chains], warning: limitations.join(' ') };
+    return { frames: results, order, landmarks, headFacing: headFront,
+      chains: [[hipCenter, waist, neck], ...chains], warning: limitations.join(' ') };
   };
 }

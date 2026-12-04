@@ -1,10 +1,16 @@
 import { MathUtils, TextureLoader } from 'three';
-import { bindJoints, bindLocal, openBoneSetup } from './rig-map.js';
+import { bindJoints, bindLocal, openBoneSetup, terminalHinges } from './rig-map.js';
+import { ANIME_FACE_PRESETS } from './face-settings.js';
+import { readPoseCorrectionRules } from './pose-corrections.js';
+import { readLimbVariantGroups } from './limb-variants.js';
+import { readHairMotionProfile } from './hair-motion.js';
 
 const layerKinds = new Set(['body', 'face', 'hair', 'clothing', 'accessory']);
 const idPattern = /^[a-z][a-z0-9-]{0,63}$/;
 const depthSlots = new Set(['left', 'right'].flatMap(side =>
   ['arm', 'hand', 'leg', 'shoe'].map(part => side + '-' + part)));
+const faceSlots = ['face-skin', 'face-nose', 'face-eye-r', 'face-eye-l', 'face-brow-r', 'face-brow-l', 'face-mouth'];
+const maxTexturePixels = 48_000_000;
 const numeric = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const tuple = (value, size, min, max) =>
   Array.isArray(value) && value.length === size && value.every(x => numeric(x, min, max));
@@ -21,10 +27,12 @@ function readArtboard(artboard) {
 }
 
 function readRig(joints, artboard) {
-  requireValue(joints && Object.keys(joints).length === bindJoints.size,
-    'Die Bindepose muss alle 19 Gelenke enthalten.');
+  const hasTerminalHinges = joints && [...terminalHinges.keys()].some(id => Object.hasOwn(joints, id));
+  const expected = hasTerminalHinges ? new Map([...bindJoints, ...terminalHinges]) : bindJoints;
+  requireValue(joints && Object.keys(joints).length === expected.size,
+    'Die Bindepose muss alle Grundgelenke und gegebenenfalls die vier Stützgelenke enthalten.');
   const rig = new Map();
-  for (const [id, base] of bindJoints) {
+  for (const [id, base] of expected) {
     const input = joints[id];
     requireValue(tuple(input?.position, 2, -4096, 4096), `Ungültiger Gelenkpunkt „${id}“.`);
     const [x, y] = input.position;
@@ -36,8 +44,10 @@ function readRig(joints, artboard) {
       `Ungültige Ausrichtung oder Länge für „${id}“.`);
     rig.set(id, { ...base, x, y, angle, length });
   }
+  const sharedPivots = [['Elbow', 'Forearm'], ['Knee', 'Shin']];
+  if (hasTerminalHinges) sharedPivots.push(['Wrist', 'Hand'], ['Ankle', 'Foot']);
   for (const side of ['left', 'right']) {
-    for (const [joint, other] of [['Elbow', 'Forearm'], ['Knee', 'Shin']]) {
+    for (const [joint, other] of sharedPivots) {
       const a = rig.get(side + joint), b = rig.get(side + other);
       requireValue(a.x === b.x && a.y === b.y, `„${a.id}“ und „${b.id}“ benötigen denselben Gelenkpunkt.`);
     }
@@ -128,7 +138,7 @@ function pngPath(path, manifestUrl) {
   return new URL(path, manifestUrl).href;
 }
 
-function prepareLayers(layers, rig, manifestUrl) {
+function prepareLayers(layers, rig, manifestUrl, allowCorrections = false) {
   requireValue(Array.isArray(layers) && numeric(layers.length, 1, 96),
     'Das Modell benötigt mindestens eine und höchstens 96 Ebenen.');
 
@@ -139,8 +149,9 @@ function prepareLayers(layers, rig, manifestUrl) {
   const attachments = {};
   for (const layer of layers) {
     const { id, kind, element, bone, bounds, order: layerOrder, depthSlot } = layer ?? {};
+    const validKind = kind === 'correction' ? allowCorrections : layerKinds.has(kind);
     requireValue(typeof id === 'string' && idPattern.test(id) && !files.has(id) &&
-      typeof element === 'string' && idPattern.test(element) && layerKinds.has(kind) &&
+      typeof element === 'string' && idPattern.test(element) && validKind &&
       rig.has(bone) && numeric(layerOrder, -1000, 1000) &&
       (depthSlot === undefined || depthSlots.has(depthSlot)), 'Die Ebene enthält eine ungültige ID, Kategorie oder Knochenzuordnung.');
     requireValue(tuple(bounds, 4, -4096, 4096) && bounds[2] > bounds[0] && bounds[3] > bounds[1],
@@ -175,13 +186,19 @@ export function prepareCharacter(manifest, manifestUrl) {
   } };
 }
 
-async function loadTextures(files, prepareTexture, maxPixels = 48_000_000) {
+export async function fetchCharacterJson(url, failure) {
+  const response = await fetch(url);
+  requireValue(response.ok, failure);
+  return response.json();
+}
+
+async function loadTextures(files, prepareTexture, maxPixels = maxTexturePixels, readTexture) {
   const textures = new Map();
   const loader = new TextureLoader();
   const loaded = await Promise.allSettled([...files].map(async ([id, url]) => {
     let texture;
     try {
-      texture = await loader.loadAsync(url);
+      texture = await (readTexture ? readTexture(url) : loader.loadAsync(url));
     } catch {
       throw new Error(`PNG-Ebene „${id}“ fehlt oder konnte nicht geöffnet werden.`);
     }
@@ -203,47 +220,136 @@ async function loadTextures(files, prepareTexture, maxPixels = 48_000_000) {
   return { images, textures };
 }
 
-async function readHairPreview(url, modelId, doc, rig, files, prepareTexture) {
-  const response = await fetch(url);
-  requireValue(response.ok, 'Das Manifest der Haarvorschau konnte nicht geladen werden.');
-  const manifest = await response.json();
-  const artboard = readArtboard(manifest.artboard);
-  const head = rig.get('head');
-  requireValue(manifest.format === 'atelier-anime25d-layer-set' && manifest.version === 1 &&
-    manifest.model === modelId && Object.entries(artboard).every(([key, value]) => value === doc[key]) &&
-    manifest.rigHeadPivotPx?.[0] === head.x + doc.originX &&
-    manifest.rigHeadPivotPx?.[1] === doc.originY - head.y &&
-    Array.isArray(manifest.layers) && manifest.layers.every(layer => layer?.kind === 'hair' && layer.bone === 'head'),
-    'Die Haarvorschau passt nicht zur Bindepose dieser Figur.');
-  const hair = prepareLayers(manifest.layers, rig, url);
-  requireValue(files.size + hair.files.size <= 96 && [...hair.files.keys()].every(id => !files.has(id)),
-    'Die Haarvorschau überschneidet sich mit den Ebenen der Figur.');
-  const remainingPixels = 48_000_000 - doc.images.reduce((sum, image) => sum + image.width * image.height, 0);
-  const textures = await loadTextures(hair.files, prepareTexture, remainingPixels);
-  return { ...hair, ...textures };
+function groupFaceLayers(parts, manifest) {
+  const order = Object.create(null);
+  const attachments = Object.fromEntries(faceSlots.map(id => [id, Object.create(null)]));
+  for (const slot of parts.slots) {
+    const id = slot.name;
+    const layerOrder = parts.order[slot.id];
+    requireValue(faceSlots.includes(id) && (!Object.hasOwn(order, id) || order[id] === layerOrder) &&
+      !parts.depth[slot.id], 'Die Gesichtsebenen brauchen eine feste Reihenfolge pro Slot.');
+    order[id] = layerOrder;
+    attachments[id][slot.id] = parts.attachments[slot.id][slot.id];
+  }
+  function matchesSlots(selection, ids) {
+    return selection && Object.keys(selection).length === ids.length &&
+      ids.every(id => Object.hasOwn(attachments[id], selection[id]));
+  }
+  const { presets, overrides } = manifest;
+  requireValue(Object.keys(ANIME_FACE_PRESETS).every(id => matchesSlots(presets?.[id], faceSlots)) &&
+    matchesSlots(overrides?.eyesClosed, ['face-eye-r', 'face-eye-l']) &&
+    matchesSlots(overrides?.mouthOpen, ['face-mouth']), 'Das Modell enthält unvollständige Gesichtsausdrücke.');
+  const slots = faceSlots.map(id => ({ id, name: id, bone: 'head', attachment: null, color: '#ffffff', blend: 'normal' }));
+  return { ...parts, order, depth: {}, attachments, slots, expressions: { presets, overrides } };
 }
 
-export async function loadCharacterAsset(manifestUrl, prepareTexture, { modelId, hairPreview } = {}) {
-  const response = await fetch(manifestUrl);
-  requireValue(response.ok, 'Das Modellmanifest konnte nicht geladen werden.');
-  const { doc, rig, order, depth, files, credits } = prepareCharacter(await response.json(), manifestUrl);
-  const { images, textures } = await loadTextures(files, prepareTexture);
+function alignVariant(layer, doc, rig) {
+  const { anchorPx } = layer;
+  requireValue(tuple(anchorPx, 2, 0, 4096) && anchorPx[0] <= doc.width && anchorPx[1] <= doc.height &&
+    tuple(layer.bounds, 4, -4096, 4096), 'Perspektivzeichnungen benötigen einen Bildanker und gültige Grenzen.');
+  const bone = rig.get(layer.bone);
+  const offset = [bone.x - (anchorPx[0] - doc.originX), bone.y - (doc.originY - anchorPx[1])];
+  const shift = values => values.map((value, index) => value + offset[index % 2]);
+  const mesh = Array.isArray(layer.mesh?.vertices)
+    ? { ...layer.mesh, vertices: shift(layer.mesh.vertices) }
+    : layer.mesh;
+  return { ...layer, bounds: shift(layer.bounds), mesh };
+}
+
+async function includeLayerSet(target, url, modelId, kind, prepareTexture, source) {
+  const { doc, rig, textures } = target;
+  const manifest = await (source?.readJson ?? fetchCharacterJson)(url, 'Das Manifest der zusätzlichen Ebenen konnte nicht geladen werden.');
+  const artboard = readArtboard(manifest.artboard);
+  const head = rig.get('head');
+  const isCorrection = kind === 'correction';
+  const sameHead = manifest.rigHeadPivotPx?.[0] === head.x + doc.originX &&
+    manifest.rigHeadPivotPx?.[1] === doc.originY - head.y;
+  requireValue(manifest.format === 'atelier-anime25d-layer-set' && manifest.version === 1 &&
+    manifest.model === modelId && Object.entries(artboard).every(([key, value]) => value === doc[key]) &&
+    (isCorrection || sameHead) &&
+    Array.isArray(manifest.layers) && manifest.layers.every(layer =>
+      layer?.kind === kind && (isCorrection || layer.bone === 'head')),
+    'Die zusätzlichen Ebenen passen nicht zur Bindepose dieser Figur.');
+  const variants = isCorrection ? readLimbVariantGroups(manifest.variants, manifest.layers, doc.skeleton.slots) : [];
+  const variantIds = new Set(variants.flatMap(group => group.options.map(option => option.layer)));
+  const parts = prepareLayers(manifest.layers.map(layer => variantIds.has(layer.id) ? alignVariant(layer, doc, rig) : layer),
+    rig, url, isCorrection);
+  const layerSet = kind === 'face' ? groupFaceLayers(parts, manifest) : parts;
+  const overlayFiles = isCorrection && new Map([...layerSet.files].filter(([id]) => !variantIds.has(id)));
+  const correctionRules = isCorrection ? readPoseCorrectionRules(manifest.rules ?? [], overlayFiles) : undefined;
+  let hairMotion;
+  if (kind === 'hair') {
+    try {
+      hairMotion = readHairMotionProfile(manifest.motion, manifest.layers, rig);
+    } catch (error) {
+      console.warn('2.5D-Haarbewegung', error.message);
+    }
+  }
+  const slotIds = new Set(doc.skeleton.slots.map(slot => slot.id));
+  requireValue(textures.size + layerSet.files.size <= 96 &&
+    [...layerSet.files.keys()].every(id => !textures.has(id)) && layerSet.slots.every(slot => !slotIds.has(slot.id)),
+    'Die zusätzlichen Ebenen überschneiden sich mit den Ebenen der Figur.');
+  const remainingPixels = maxTexturePixels - doc.images.reduce((sum, image) => sum + image.width * image.height, 0);
+  const loaded = await loadTextures(layerSet.files, prepareTexture, remainingPixels, source?.loadTexture);
+  doc.images.push(...loaded.images);
+  doc.skeleton.slots.push(...layerSet.slots.filter(slot => !variantIds.has(slot.id)));
+  const attachments = doc.skeleton.skins[0].attachments;
+  for (const group of variants) {
+    for (const { layer } of group.options) {
+      attachments[group.target][layer] = layerSet.attachments[layer][layer];
+      delete layerSet.attachments[layer];
+    }
+  }
+  Object.assign(attachments, layerSet.attachments);
+  Object.assign(target.order, layerSet.order);
+  Object.assign(target.depth, layerSet.depth);
+  for (const [id, texture] of loaded.textures) textures.set(id, texture);
+  return { ...layerSet, correctionRules, hairMotion, variants };
+}
+
+export async function loadCharacterAsset(manifestUrl, prepareTexture, {
+  modelId, hairPreview, faceExpressions, poseCorrections, source
+} = {}) {
+  const manifest = await (source?.readJson ?? fetchCharacterJson)(manifestUrl, 'Das Modellmanifest konnte nicht geladen werden.');
+  const { doc, rig, order, depth, files, credits } = prepareCharacter(manifest, manifestUrl);
+  const { images, textures } = await loadTextures(files, prepareTexture, maxTexturePixels, source?.loadTexture);
   doc.images = images;
+  const target = { doc, rig, textures, order, depth };
   let hairIds = new Set();
   let hairPreviewError = false;
+  let hairMotionProfile;
+  let expressionConfig;
+  let faceExpressionsError = false;
+  let correctionRules;
+  let correctionError;
+  let variants = [];
   if (hairPreview) {
     try {
-      const hair = await readHairPreview(hairPreview, modelId, doc, rig, files, prepareTexture);
+      const hair = await includeLayerSet(target, hairPreview, modelId, 'hair', prepareTexture, source);
       hairIds = new Set(hair.files.keys());
-      doc.images.push(...hair.images);
-      doc.skeleton.slots.push(...hair.slots);
-      Object.assign(doc.skeleton.skins[0].attachments, hair.attachments);
-      Object.assign(order, hair.order);
-      Object.assign(depth, hair.depth);
-      for (const [id, texture] of hair.textures) textures.set(id, texture);
+      hairMotionProfile = hair.hairMotion;
     } catch {
       hairPreviewError = true;
     }
   }
-  return { asset: { doc, textures, baseUrl: String(manifestUrl) }, rig, order, depth, credits, hairIds, hairPreviewError };
+  if (faceExpressions) {
+    try {
+      const face = await includeLayerSet(target, faceExpressions, modelId, 'face', prepareTexture, source);
+      expressionConfig = { ...face.expressions, slots: new Set(face.slots.map(slot => slot.id)) };
+    } catch {
+      faceExpressionsError = true;
+    }
+  }
+  if (poseCorrections) {
+    try {
+      const set = await includeLayerSet(target, poseCorrections, modelId, 'correction', prepareTexture, source);
+      correctionRules = set.correctionRules;
+      variants = set.variants;
+    } catch (error) {
+      correctionError = error.message;
+      console.warn('2.5D-Korrekturebenen', error.message);
+    }
+  }
+  return { asset: { doc, textures, baseUrl: String(manifestUrl) }, rig, order, depth, credits,
+    hairIds, hairPreviewError, hairMotionProfile, expressionConfig, faceExpressionsError, correctionRules, correctionError, variants };
 }

@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#11141e" />
   <meta name="description" content="Privates 3D-Zeichenstudio mit positionierbaren Figuren im Browser." />
-  <title>Atelier 3D – 2.5D-Anime-Webdemo</title>
-  <link rel="stylesheet" href="./style.css?v=25901" />
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/atelier-192.png">
+  <meta name="theme-color" content="#24232b">
+  <meta name="atelier-release" content="0.1.3">
+  <title>Atelier 3D – Charakter & Pose</title>
+  <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
   {
     "imports": {
@@ -24,9 +28,10 @@
       <span id="saveStatus" class="save-status" role="status">Lokal gespeichert</span>
       <div class="top-actions">
         <button id="toggleTools" class="btn btn-ghost" type="button" aria-controls="settingsPanel" aria-expanded="true" title="Einstellungsfenster ein- oder ausblenden">Panel ausblenden</button>
+        <button class="btn btn-secondary" id="endCreatorRig" type="button" hidden>Zurück zum Gelenkeditor</button>
         <button class="btn btn-ghost" type="button" data-open-tools="files" title="JSON-Import und -Export öffnen">Dateien</button>
         <button id="resetAll" class="btn btn-ghost" type="button" title="Figur, Pose, Farben und Beleuchtung auf die Startwerte zurücksetzen">Zurücksetzen</button>
-        <button id="screenshot" class="btn btn-primary" type="button" title="Die aktuelle 3D-Ansicht als Bild herunterladen">↓ PNG exportieren</button>
+        <button id="screenshot" class="btn btn-primary" type="button" title="Die aktuelle Ansicht als Bild herunterladen">↓ PNG exportieren</button>
       </div>
     </header>
 
@@ -44,7 +49,14 @@
 
     <aside class="settings-panel" id="settingsPanel" aria-label="Einstellungen">
       <section id="figurePanel" class="tool-panel">
-        <h1>Figur</h1>
+        <h1>Character Studio</h1>
+        <div class="studio-picks" role="group" aria-label="Preview-Figuren">
+          <button type="button" class="btn btn-secondary" data-studio-model="realistic-female" data-representation="3d">Realistisch · Weiblich</button>
+          <button type="button" class="btn btn-secondary" data-studio-model="mannequin" data-representation="3d">Gliederpuppe</button>
+          <button type="button" class="btn btn-secondary" data-studio-model="aka" data-representation="2.5d">Aka</button>
+          <button type="button" class="btn btn-secondary" data-studio-model="midori" data-representation="2.5d">Midori</button>
+        </div>
+        <p id="studioFigureStatus" class="helper-text" role="status"></p>
         <div class="model-controls">
           <label class="control-title" for="displayMode">Darstellungsart</label>
           <select id="displayMode" aria-describedby="animeModeStatus">
@@ -53,21 +65,52 @@
           </select>
         </div>
         <p id="animeModeStatus" class="helper-text" role="status" hidden></p>
+        <button id="openCharacterCreator" class="btn btn-secondary mode-options" type="button" aria-haspopup="dialog">2.5D-Charakter erstellen</button>
         <div id="animeFigureOptions" class="model-controls mode-options" hidden>
           <label class="control-title" for="anime25dModel">Animefigur</label>
           <select id="anime25dModel">
-            <optgroup label="2.5D-Anime"></optgroup>
+            <optgroup id="animeBuiltIns" label="2.5D-Anime"></optgroup>
+            <optgroup id="animeLocalOptions" label="Eigene Figuren" hidden></optgroup>
           </select>
           <p id="animeModelCredits" class="helper-text" hidden></p>
-          <label class="check-label" hidden><input id="animeHairPreview" type="checkbox"> Haarvorschau v0.5</label>
+          <label class="check-label" hidden><input id="animeHairPreview" type="checkbox"> <span id="animeHairLabel">Haarvorschau v0.5</span></label>
           <p id="animeHairError" class="helper-text" role="status" hidden>Die Haarvorschau konnte nicht geladen werden.</p>
+          <details id="animeHairMotionControls" class="accordion" open hidden>
+            <summary>Haarbewegung</summary>
+            <div class="sliders">
+              <label class="check-label"><input id="animeHairMotionEnabled" type="checkbox"> Haarbewegung aktivieren</label>
+              <label for="animeHairMotionStrength">Stärke der Haarbewegung <output id="animeHairMotionValue" for="animeHairMotionStrength"></output></label>
+              <input id="animeHairMotionStrength" class="slider" type="range" min="0" max="100" value="55">
+              <button id="animeHairMotionReset" type="button" class="btn btn-secondary">Bewegung zurücksetzen</button>
+            </div>
+          </details>
           <p class="helper-text">Vorderansicht. Verwende die Regler und Vorlagen unter Pose.</p>
+          <p id="localAnimeStatus" class="helper-text" role="status" hidden></p>
+          <section id="localAnimeActions" class="stack local-anime-actions" aria-labelledby="localAnimeTitle" hidden>
+            <h2 id="localAnimeTitle">Figurenbibliothek</h2>
+            <label for="localAnimeName">Name der Figur</label>
+            <div class="local-anime-name">
+              <input id="localAnimeName" type="text" maxlength="100">
+              <button id="localAnimeRename" class="btn btn-secondary" type="button">Umbenennen</button>
+            </div>
+            <button id="localAnimeEdit" class="btn btn-secondary" type="button">Im Charaktereditor öffnen</button>
+            <button id="localAnimeExport" class="btn btn-secondary" type="button">Charakterpaket als ZIP sichern</button>
+            <button id="localAnimeDelete" class="btn btn-ghost" type="button">Figur aus Bibliothek entfernen</button>
+          </section>
         </div>
         <div id="figure3dOptions" class="mode-options">
           <div class="model-controls">
             <label class="control-title" for="characterModel">Modell</label>
             <select id="characterModel" aria-describedby="importedModelHint modelStatus">
               <option value="mannequin">Gliederpuppe</option>
+              <optgroup label="Realistisch">
+                <option value="realistic">Realistisch · Männlich</option>
+                <option value="realistic-female">Realistisch · Weiblich</option>
+              </optgroup>
+              <optgroup label="Anime/Manga">
+                <option value="anime">Anime/Manga · Weiblich</option>
+                <option value="anime-male">Anime/Manga · Männlich</option>
+              </optgroup>
               <option value="imported" id="importedModelOption" hidden disabled></option>
             </select>
             <button id="importVrm" class="btn btn-secondary" type="button">Eigenes VRM-Modell importieren</button>
@@ -83,12 +126,21 @@
             </div>
           </div>
         </div>
+        <details id="creativeQuality" class="accordion creative-quality">
+          <summary>Qualität für Creative Preview</summary>
+          <p data-quality-status class="helper-text" role="status"></p>
+          <p data-quality-details class="helper-text"></p>
+          <button data-quality-alternative class="btn btn-secondary" type="button" hidden>Alternative auswählen</button>
+          <button data-quality-export class="btn btn-ghost" type="button" disabled>Technischen Charakterpass exportieren</button>
+        </details>
+        <button class="btn btn-secondary" type="button" data-open-tools="pose">Pose gestalten</button>
       </section>
 
       <section id="bodyPanel" class="tool-panel hidden">
         <h1>Körper</h1>
         <p id="importedBodyHint" class="helper-text" hidden>Bei eigenen Modellen kannst du die Gesamtgröße einstellen.</p>
         <div id="bodyControls" class="sliders"></div>
+        <button type="button" class="btn btn-secondary studio-action" id="bodyReset">Körperproportionen zurücksetzen</button>
         <details id="advancedBodyShape" class="accordion body-shape-panel" open hidden>
           <summary>Erweiterte Körperform</summary>
           <p id="bodyShapeStatus" class="helper-text" hidden></p>
@@ -105,17 +157,43 @@
 
       <section id="facePanel" class="tool-panel hidden">
         <h1>Gesicht</h1>
-        <p id="faceUnavailable" class="helper-text">Gesichtsausdrücke sind bei den VRM-Figuren im Menü <strong>Figur</strong> verfügbar.</p>
-        <div class="stack">
-          <div id="faceControls" class="stack"></div>
-          <p id="faceOverride" class="helper-text" hidden></p>
-          <button type="button" id="resetFace" class="btn btn-secondary" hidden>Gesicht neutral stellen</button>
-          <details id="faceFine" class="accordion" hidden>
-            <summary>Mimik fein einstellen</summary>
-            <p class="helper-text">Mische mehrere Ausdrücke oder bewege einzelne Gesichtspartien. Links und rechts gelten aus der Vorderansicht.</p>
-            <div id="faceFineControls" class="sliders"></div>
+        <div id="animeFacePanel" hidden>
+          <div id="animeFaceControls" class="stack">
+            <div class="model-controls">
+              <label class="control-title" for="animeExpression">Gesichtsausdruck</label>
+              <select id="animeExpression"></select>
+            </div>
+            <label class="check-label"><input id="animeEyesClosed" type="checkbox"> Augen geschlossen</label>
+            <label class="check-label"><input id="animeMouthOpen" type="checkbox"> Mund offen</label>
+            <button type="button" id="animeBlink" class="btn btn-secondary">Blinzeln</button>
+            <button type="button" id="animeFaceReset" class="btn btn-secondary">Mimik neutral stellen</button>
+          </div>
+          <details id="animeGazeControls" class="accordion" open hidden>
+            <summary>Blickrichtung</summary>
+            <div class="sliders">
+              <label for="animeGazeX">Horizontal · links / rechts <output id="animeGazeXValue" for="animeGazeX"></output></label>
+              <input id="animeGazeX" class="slider" type="range" min="-100" max="100" value="0">
+              <label for="animeGazeY">Vertikal · unten / oben <output id="animeGazeYValue" for="animeGazeY"></output></label>
+              <input id="animeGazeY" class="slider" type="range" min="-100" max="100" value="0">
+              <button type="button" id="animeGazeReset" class="btn btn-secondary">Blick zurücksetzen</button>
+            </div>
           </details>
-          <button type="button" class="btn btn-secondary" data-open-tools="appearance">Farben und Make-up öffnen</button>
+          <p id="animeGazeError" class="helper-text" role="status" hidden>Die Grafiken für die Blickrichtung konnten nicht geladen werden.</p>
+          <p id="animeFaceError" class="helper-text" role="status" hidden>Die zusätzlichen Gesichtsausdrücke konnten nicht geladen werden.</p>
+        </div>
+        <div data-only-3d>
+          <p id="faceUnavailable" class="helper-text">Gesichtsausdrücke sind bei den VRM-Figuren im Menü <strong>Figur</strong> verfügbar.</p>
+          <div class="stack">
+            <div id="faceControls" class="stack"></div>
+            <p id="faceOverride" class="helper-text" hidden></p>
+            <button type="button" id="resetFace" class="btn btn-secondary" hidden>Gesicht neutral stellen</button>
+            <details id="faceFine" class="accordion" hidden>
+              <summary>Mimik fein einstellen</summary>
+              <p class="helper-text">Mische mehrere Ausdrücke oder bewege einzelne Gesichtspartien. Links und rechts gelten aus der Vorderansicht.</p>
+              <div id="faceFineControls" class="sliders"></div>
+            </details>
+            <button type="button" class="btn btn-secondary" data-open-tools="appearance">Farben und Make-up öffnen</button>
+          </div>
         </div>
       </section>
 
@@ -140,14 +218,63 @@
       </section>
 
       <section id="posePanel" class="tool-panel hidden">
-        <h1>Pose</h1>
-        <h2>Beispielposen</h2>
-        <div class="pose-presets">
+        <h1>Pose Studio</h1>
+        <p class="helper-text">Links und rechts gelten aus Sicht der Figur.</p>
+        <details class="accordion" id="animeVariantPanel" hidden>
+          <summary>Hand- und Perspektivvarianten</summary>
+          <div class="stack" id="animeVariantFields"></div>
+        </details>
+        <section id="rigQualityPanel" class="rig-quality stack" aria-labelledby="rigQualityTitle" hidden>
+          <h2 id="rigQualityTitle">Rig-Qualitätsprüfung</h2>
+          <button type="button" id="rigQualityRun" class="btn btn-primary">Alle 6 Posen prüfen</button>
+          <div class="model-controls">
+            <label class="control-title" for="rigQualityPose">Ansicht</label>
+            <select id="rigQualityPose">
+              <option value="project">Projektpose</option>
+              <optgroup label="Testposen"></optgroup>
+            </select>
+          </div>
+          <ul id="rigQualitySummary" class="rig-quality-summary" aria-label="Ergebnisse der sechs Testposen" hidden></ul>
+          <div class="rig-quality-options">
+            <label class="check-label"><input id="rigQualityJoints" type="checkbox"> Gelenke anzeigen</label>
+            <label class="check-label"><input id="rigQualityMesh" type="checkbox"> Mesh-Kanten anzeigen</label>
+            <label class="check-label"><input id="rigQualityCompare" type="checkbox"> Neutralvergleich anzeigen</label>
+          </div>
+          <p id="rigQualityStatus" class="helper-text" role="status"></p>
+          <ul id="rigQualityFindings" class="rig-quality-findings" aria-label="Befunde der dargestellten Pose"></ul>
+          <button type="button" id="rigQualityEdit" class="btn btn-secondary" hidden>Gelenk im Editor öffnen</button>
+          <div class="stack rig-library-actions">
+            <button type="button" id="saveDraftToLibrary" class="btn btn-primary">In Figurenbibliothek speichern</button>
+            <button type="button" id="exportDraftPackage" class="btn btn-secondary">Charakterpaket als ZIP sichern</button>
+            <p id="draftLibraryStatus" class="helper-text" role="status" hidden></p>
+          </div>
+        </section>
+        <h2 id="presetHeading">Pose-Vorlagen</h2>
+        <div id="projectPresets" class="pose-presets">
           <button type="button" class="preset is-active" data-preset="neutral">Grundpose</button>
           <button type="button" class="preset" data-preset="tpose">T-Pose</button>
           <button type="button" class="preset" data-preset="wave">Winken</button>
           <button type="button" class="preset" data-preset="step">Schritt</button>
+          <button type="button" class="preset" data-preset="relaxed">Entspannter Stand</button>
+          <button type="button" class="preset" data-preset="raise">Armhebung</button>
+          <button type="button" class="preset" data-preset="sit">Sitzstudie</button>
+          <button type="button" class="preset" data-preset="squat">Kniebeuge</button>
+          <button type="button" class="preset" data-preset="turn">Leichte Rumpfdrehung</button>
         </div>
+        <details id="personalPoses" class="accordion">
+          <summary>Eigene Posen</summary>
+          <div class="stack">
+            <label class="model-controls">Gespeicherte Pose <select id="personalPoseSelect"></select></label>
+            <button type="button" class="btn btn-secondary" data-pose-action="apply">Pose anwenden</button>
+            <label class="model-controls">Name <input type="text" id="personalPoseName" maxlength="60" autocomplete="off"></label>
+            <div class="studio-picks">
+              <button type="button" class="btn btn-secondary" data-pose-action="save">Neu speichern</button>
+              <button type="button" class="btn btn-secondary" data-pose-action="overwrite">Überschreiben</button>
+              <button type="button" class="btn btn-ghost" data-pose-action="remove">Löschen</button>
+            </div>
+            <p class="helper-text" role="status"></p>
+          </div>
+        </details>
         <details id="poseLibrary" class="accordion pose-library">
           <summary>Posenbibliothek und Bewegung</summary>
           <div class="sliders">
@@ -226,9 +353,9 @@
       <section id="clothesPanel" class="tool-panel hidden">
         <h1>Kleiderschrank</h1>
         <div id="animeClothes" class="stack" hidden>
-          <h2>Basiskleidung</h2>
+          <h2 id="animeClothesTitle">Kleidung und Details</h2>
           <div id="animeClothesFields" class="stack"></div>
-          <button id="animeClothesReset" class="btn btn-secondary" type="button">Basiskleidung wiederherstellen</button>
+          <button id="animeClothesReset" class="btn btn-secondary" type="button">Ursprüngliche Ebenen wiederherstellen</button>
         </div>
         <div data-only-3d>
         <div class="accordions">
@@ -301,37 +428,93 @@
       </section>
 
       <section id="lightPanel" class="tool-panel hidden">
-        <h1>Licht</h1>
+        <h1>Licht & Stil</h1>
+        <div class="studio-picks studio-action" aria-label="Lichtvoreinstellungen">
+          <button type="button" class="btn btn-secondary" data-light-preset="neutral">Neutrales Zeichenlicht</button>
+          <button type="button" class="btn btn-secondary" data-light-preset="study">Gerichtetes Studienlicht</button>
+        </div>
         <div class="light-options">
           <label class="check-label"><input id="lightEnabled" type="checkbox"> Scheinwerfer einschalten</label>
           <label class="light-color" for="lightColor">Lichtfarbe <input id="lightColor" type="color" value="#ffffff"></label>
+          <label class="model-controls" for="surfaceStyle">Materialstudie
+            <select id="surfaceStyle"><option value="original">Original</option><option value="clay">Clay</option></select>
+          </label>
         </div>
         <div id="lightControls" class="sliders"></div>
         <p class="helper-text">Ziehe mit der linken Maustaste an den farbigen Achsen, um den Scheinwerfer zu verschieben. Er bleibt auf die Figur gerichtet. Weniger Grundlicht macht die Schatten deutlicher.</p>
       </section>
 
       <section id="viewPanel" class="tool-panel hidden">
-        <h1>Ansicht</h1>
+        <h1>Kamera & Bildausschnitt</h1>
         <div class="stack" data-only-3d>
+          <label class="model-controls" for="cameraProjection">Projektion
+            <select id="cameraProjection"><option value="perspective">Perspektivisch</option><option value="orthographic">Orthografisch</option></select>
+          </label>
+          <div class="studio-picks" role="group" aria-label="3D-Standardansichten">
+            <button type="button" class="btn btn-secondary" data-camera-angle="0">Vorne</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="180">Hinten</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="90">Linke Seite</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="270">Rechte Seite</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="45">Dreiviertel vorne</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="135">Dreiviertel hinten</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="top" data-camera-elevation="89">Von oben</button>
+            <button type="button" class="btn btn-secondary" data-camera-angle="bottom" data-camera-elevation="-89">Von unten</button>
+          </div>
+          <div class="stack" id="perspectiveLens">
+            <label class="slider-label" for="cameraFov">Vertikaler Bildwinkel <output id="cameraFovValue"></output></label>
+            <input id="cameraFov" class="slider" type="range" min="20" max="85" value="38">
+          </div>
+          <label class="model-controls" id="orthoLens" for="cameraOrthoHeight" hidden>Orthografische Bildhöhe
+            <input id="cameraOrthoHeight" type="number" min="0.1" max="120" step="0.05">
+          </label>
+          <label class="model-controls" for="cameraDistance">Abstand zum Blickziel
+            <input id="cameraDistance" type="number" min="0.1" step="0.05">
+          </label>
+          <label class="check-label"><input type="checkbox" id="cameraLock"> Maussteuerung der Kamera sperren</label>
+          <button type="button" id="cameraFit" class="btn btn-secondary">Ganze Figur einpassen</button>
           <button type="button" id="cameraReset" class="btn btn-secondary">Kamera zurücksetzen</button>
+          <details class="accordion">
+            <summary>Eigene Kameraansichten</summary>
+            <div class="stack">
+              <label class="model-controls" for="cameraPresetName">Name <input type="text" id="cameraPresetName" maxlength="60"></label>
+              <button type="button" class="btn btn-secondary" id="cameraPresetSave">Ansicht speichern</button>
+              <select id="cameraPresetSelect" aria-label="Gespeicherte Kameraansicht"></select>
+              <div class="studio-picks">
+                <button type="button" class="btn btn-secondary" id="cameraPresetApply">Anwenden</button>
+                <button type="button" class="btn btn-ghost" id="cameraPresetDelete">Löschen</button>
+              </div>
+            </div>
+          </details>
           <label class="check-label"><input id="showGrid" type="checkbox" checked> Bodenraster</label>
           <label class="check-label"><input id="showJoints" type="checkbox" checked aria-describedby="jointAvailability"> Gelenkmarkierungen</label>
           <p id="jointAvailability" class="helper-text hidden">Gelenkmarkierungen sind bei der Gliederpuppe verfügbar.</p>
         </div>
         <div class="stack" id="animeViewControls" hidden>
           <p class="helper-text">Vorderansicht</p>
+          <label class="slider-label" for="animeFrontZoom">Ausschnitt <output id="animeFrontZoomValue">100 %</output></label>
+          <input type="range" class="slider" id="animeFrontZoom" min="75" max="150" value="100">
+          <label class="slider-label" for="animePanX">Ausschnitt horizontal <output id="animePanXValue"></output></label>
+          <input type="range" class="slider" id="animePanX" min="-70" max="70" value="0">
+          <label class="slider-label" for="animePanY">Ausschnitt vertikal <output id="animePanYValue"></output></label>
+          <input type="range" class="slider" id="animePanY" min="-70" max="70" value="0">
+          <button type="button" class="btn btn-secondary" id="animeFrontReset">Vorderansicht einpassen</button>
           <label class="check-label"><input id="animeShowRig" type="checkbox"> 2D-Gelenke anzeigen</label>
         </div>
+        <div class="stack studio-action" aria-label="Bildhintergrund">
+          <label class="light-color" for="backgroundColor">Hintergrundfarbe <input id="backgroundColor" type="color" value="#1a1f2c"></label>
+          <label class="check-label"><input type="checkbox" id="transparentBackground"> Transparenter Hintergrund</label>
+        </div>
+        <label class="check-label studio-action"><input type="checkbox" id="pngGuides"> Zeichenhilfen in PNG übernehmen</label>
       </section>
 
       <section id="filesPanel" class="tool-panel hidden">
         <h1>Dateien</h1>
         <div class="stack">
-          <button type="button" id="saveConfig" class="btn btn-secondary">Einstellungen exportieren</button>
-          <button type="button" id="importConfig" class="btn btn-secondary">Einstellungen importieren</button>
+          <button type="button" id="saveConfig" class="btn btn-secondary">Projekt als JSON speichern</button>
+          <button type="button" id="importConfig" class="btn btn-secondary">Projekt öffnen</button>
           <input type="file" id="loadConfig" accept=".json,application/json" hidden>
         </div>
-        <p class="helper-text">Die Einstellungen werden automatisch in diesem Browser gespeichert. Mit einer JSON-Datei kannst du sie sichern oder übertragen.</p>
+        <p class="helper-text">Der Arbeitsstand wird in diesem Browser gespeichert. Eigene VRMs, Figurenpakete und lokale Kleidung gehören separat zur Sicherung.</p>
       </section>
     </aside>
 
@@ -341,10 +524,13 @@
           <span class="view-label"><span class="online-dot" aria-hidden="true"></span><span id="modelLabel">Gliederpuppe</span></span>
           <p id="modelStatus" role="status"></p>
           <p id="animePoseWarning" role="status" hidden></p>
+          <p id="creatorRigStatus" class="helper-text" role="status" hidden></p>
         </div>
         <button class="btn viewport-button" data-open-tools="view" type="button">Ansicht</button>
       </div>
-      <div id="stage" class="stage" aria-label="Interaktive 3D-Ansicht"></div>
+      <div id="stage" class="stage" aria-label="Interaktive 3D-Ansicht">
+        <div id="rigQualityMarkers" class="rig-quality-markers" aria-label="Markierte Rig-Gelenke" hidden></div>
+      </div>
       <details class="viewport-help" data-only-3d>
         <summary>Maussteuerung</summary>
         <dl>
@@ -358,7 +544,120 @@
       </details>
     </main>
   </div>
+  <dialog id="characterCreator" class="creator-dialog" aria-labelledby="creator-title">
+    <header class="creator-header">
+      <h2 id="creator-title">2.5D-Charakter erstellen</h2>
+      <button id="creator-close" type="button" class="btn btn-secondary">Schließen</button>
+    </header>
+    <ol class="creator-steps" aria-label="Import-Assistent">
+      <li data-creator-label="0" aria-current="step">Zeichnung importieren</li>
+      <li data-creator-label="1">Ebenen prüfen</li>
+      <li data-creator-label="2">Gelenke festlegen</li>
+      <li data-creator-label="3">Rig vorbereiten</li>
+    </ol>
+    <div class="creator-layout">
+      <div class="creator-preview">
+        <canvas id="creator-canvas" aria-label="Neutralvorschau der Zeichnung mit bearbeitbaren Gelenken"></canvas>
+        <div id="creator-preview-actions" class="creator-actions" hidden>
+          <button id="creator-zoom-out" class="btn btn-secondary" type="button" aria-label="Verkleinern">−</button>
+          <button id="creator-zoom-in" class="btn btn-secondary" type="button" aria-label="Vergrößern">+</button>
+          <button id="creator-fit" class="btn btn-secondary" type="button">Ansicht einpassen</button>
+        </div>
+      </div>
+      <div class="creator-tools">
+        <p id="creator-summary"></p>
+        <div class="stack" data-creator-step="0">
+          <label class="control-title" for="creator-input">ZIP oder PNG-Ebenen auswählen</label>
+          <input id="creator-input" type="file" accept=".zip,.png,.json" multiple>
+          <p class="helper-text">Wähle ein ZIP mit Manifest oder mehrere transparente PNGs derselben Leinwand. Bei zugeschnittenen Bildern enthält das Manifest die Positionen.</p>
+          <button id="creator-resume" class="btn btn-secondary" type="button" hidden>Zur geladenen Zeichnung</button>
+        </div>
+        <div class="stack" data-creator-step="1" hidden>
+          <ul id="creator-checks" class="creator-checks" aria-live="polite"></ul>
+          <div id="creator-layers" class="creator-layers" aria-label="Ebenenzuordnung"></div>
+          <div class="creator-actions">
+            <button id="creator-choose-again" class="btn btn-secondary" type="button">Andere Zeichnung</button>
+            <button id="creator-next" class="btn btn-primary" type="button">Gelenke festlegen</button>
+          </div>
+        </div>
+        <div class="stack" data-creator-step="2" hidden>
+          <label class="check-label"><input id="creator-show-joints" type="checkbox" checked> Gelenkpunkte anzeigen</label>
+          <div class="model-controls">
+            <label class="control-title" for="creator-joint">Gelenk</label>
+            <select id="creator-joint"></select>
+          </div>
+          <div class="creator-actions">
+            <label>X (px) <input id="creator-x" type="number" min="0" step="0.1"></label>
+            <label>Y (px) <input id="creator-y" type="number" min="0" step="0.1"></label>
+            <span id="creator-source" class="creator-source"></span>
+          </div>
+          <p class="helper-text">Orange Punkte sind Vorschläge. Ziehe einen Punkt zum Korrigieren oder den Hintergrund zum Verschieben. Das Mausrad zoomt.</p>
+          <div class="creator-actions">
+            <button id="creator-joint-reset" class="btn btn-secondary" type="button">Punkt zurücksetzen</button>
+            <button id="creator-joints-reset" class="btn btn-secondary" type="button">Alle Punkte zurücksetzen</button>
+          </div>
+          <div class="creator-actions">
+            <button id="creator-back" class="btn btn-secondary" type="button">Zur Ebenenzuordnung</button>
+            <button id="creator-save" class="btn btn-primary" type="button">Entwurf als JSON sichern</button>
+            <button id="creator-rig-next" class="btn btn-secondary" type="button">Weiter zum Rig</button>
+          </div>
+        </div>
+        <div class="stack" data-creator-step="3" hidden>
+          <p id="creator-rig-description" class="helper-text"></p>
+          <div class="creator-actions">
+            <button id="creator-rig-back" class="btn btn-secondary" type="button">Zurück zu den Gelenken</button>
+            <button id="creator-build" class="btn btn-primary" type="button">Rig erstellen und ansehen</button>
+          </div>
+        </div>
+        <div data-creator-step="1" hidden>
+          <button id="creator-load" class="btn btn-secondary" type="button">Gespeicherten Entwurf öffnen</button>
+          <input id="creator-draft-input" type="file" accept=".json,application/json" hidden>
+        </div>
+        <details id="creator-ai" class="accordion creator-ai" hidden>
+          <summary>Atelier AI</summary>
+          <div class="stack">
+            <p class="helper-text">Die Analyse läuft im Browser. Prüfe violette KI-Vorschläge anhand deiner Zeichnung.</p>
+            <div class="creator-actions">
+              <button id="creator-ai-rules" type="button" class="btn btn-secondary">Zeichnung regelbasiert prüfen</button>
+              <button id="creator-ai-run" type="button" class="btn btn-primary">Gelenke lokal erkennen</button>
+              <button id="creator-ai-cancel" type="button" class="btn btn-secondary" hidden>Analyse abbrechen</button>
+            </div>
+            <p id="creator-ai-status" class="helper-text" role="status"></p>
+            <ul id="creator-ai-rules-output" class="creator-checks" aria-label="Zeichnungsprüfung"></ul>
+            <div id="creator-ai-result" class="stack" hidden>
+              <div class="creator-ai-visibility">
+                <label class="check-label"><input id="creator-ai-existing" type="checkbox" checked> Bestehende Gelenke</label>
+                <label class="check-label"><input id="creator-ai-suggestions" type="checkbox" checked> KI-Vorschläge</label>
+              </div>
+              <div class="model-controls">
+                <label class="control-title" for="creator-ai-joint">Vorschlag vergleichen</label>
+                <select id="creator-ai-joint" aria-describedby="creator-ai-detail creator-ai-notice"></select>
+              </div>
+              <p id="creator-ai-detail" class="helper-text"></p>
+              <p id="creator-ai-notice" class="helper-text"></p>
+              <div class="creator-actions">
+                <button id="creator-ai-apply" type="button" class="btn btn-secondary">Übernehmen</button>
+                <button id="creator-ai-reject" type="button" class="btn btn-secondary">Verwerfen</button>
+                <button id="creator-ai-undo" type="button" class="btn btn-secondary">Punkt rückgängig</button>
+                <button id="creator-ai-editor" type="button" class="btn btn-secondary">Zum Gelenkeditor</button>
+              </div>
+              <div class="creator-actions">
+                <button id="creator-ai-apply-all" type="button" class="btn btn-secondary">Geeignete übernehmen</button>
+                <button id="creator-ai-reject-all" type="button" class="btn btn-ghost">Offene verwerfen</button>
+                <button id="creator-ai-undo-batch" type="button" class="btn btn-ghost">Letzte Übernahme rückgängig</button>
+              </div>
+            </div>
+            <div id="creator-ai-quality" hidden>
+              <h3>Letzte Rig-Prüfung</h3>
+              <ul id="creator-ai-quality-output" class="creator-checks"></ul>
+            </div>
+          </div>
+        </details>
+        <p id="creator-status" class="helper-text" role="status"></p>
+      </div>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=2532"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

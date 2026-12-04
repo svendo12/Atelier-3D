@@ -166,7 +166,7 @@ export async function loadLocalWardrobeAsset(files, expected, { skinned = false 
     throw new Error('Vollständige VRM-Figuren gehören in den Bereich Figur.');
   }
   if (!skinned && json.skins?.length) {
-    throw new Error('Dieses Modell hat ein Skelett. Wähle ein starres Accessoire als GLB oder glTF.');
+    throw new Error('Dieses Modell hat ein Skelett. Verwende für gewichtete SiroinoSotai-Kleidung „Kleidungsstück importieren“.');
   }
   if (skinned && (!Array.isArray(json.skins) || json.skins.length !== 1 || json.skins[0]?.inverseBindMatrices === undefined)) {
     throw new Error('Kleidung braucht genau ein gewichtetes SiroinoSotai-Skelett mit gespeicherter Bindepose.');

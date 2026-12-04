@@ -59,6 +59,12 @@ export const ACCESSORIES = [
       anime: fit([-.051, -.018, .007], .9, [72, 0, 20]),
       'anime-male': fit([-.058, -.020, .012], .9, [72, 0, 20])
     }
+  },
+  {
+    id: 'kenney-mug', name: 'Henkelbecher', category: 'props', anchor: 'rightHand', slot: 'rightHand',
+    kind: 'rigid', format: 'glb', path: './wardrobe-assets/kenney/mug.glb', pivot: [.177, .136, 0],
+    license: 'CC0-1.0', source: 'https://opengameart.org/content/food-kit', author: 'Kenney',
+    fits: { mannequin: fit([0, -.089, .054], .7, [0, 3, -12]) }
   }
 ];
 

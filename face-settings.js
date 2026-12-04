@@ -10,8 +10,7 @@ export const FACE_GROUPS = [
     key: 'eyes', label: 'Augen', neutral: 'Geöffnet',
     options: [
       ['blink', 'Beide schließen'],
-      // The studio labels sides as they appear in the front view.
-      ['blinkRight', 'Linkes Auge schließen'], ['blinkLeft', 'Rechtes Auge schließen']
+      ['blinkLeft', 'Linkes Auge schließen'], ['blinkRight', 'Rechtes Auge schließen']
     ]
   },
   {

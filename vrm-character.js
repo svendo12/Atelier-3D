@@ -11,6 +11,7 @@ import { createVrmAppearance } from './appearance-materials.js';
 import { createVrmWardrobe } from './vrm-wardrobe.js';
 import { createLibraryRig, libraryControls } from './pose-library-rig.js';
 import { checkLocalVrm, createLocalLoadingManager } from './vrm-local.js';
+import { swapPoseSides } from './pose-sides.mjs';
 
 function createLoader(manager) {
   return new GLTFLoader(manager).register(parser => new VRMLoaderPlugin(parser));
@@ -102,7 +103,10 @@ export async function loadLocalVrmCharacter(file) {
   } catch {
     throw new Error('Die ausgewählte Datei konnte nicht gelesen werden.');
   }
-  return parseEmbeddedVrm(buffer);
+  const hash = globalThis.crypto?.subtle ? await crypto.subtle.digest('SHA-256', buffer) : null;
+  const avatar = await parseEmbeddedVrm(buffer);
+  avatar.fileSha256 = hash ? Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') : null;
+  return avatar;
 }
 
 async function parseEmbeddedVrm(buffer, bodyShapeProfile) {
@@ -270,6 +274,7 @@ async function buildVrmCharacter(gltf, imported = false, bodyShapeProfile) {
     return {
       object,
       bones,
+      anatomicalNodes: Object.fromEntries(Object.keys(nodes).map(name => [name, vrm.humanoid.getRawBoneNode(name)])),
       attachmentAnchors: { ...nodes, chest: nodes.upperChest ?? nodes.chest ?? nodes.spine },
       baseScale: scale,
       legacy,
@@ -285,7 +290,7 @@ async function buildVrmCharacter(gltf, imported = false, bodyShapeProfile) {
       appearance,
       wardrobe,
       applyLimbPose(pose) {
-        applyManualLimbs(pose);
+        applyManualLimbs(swapPoseSides(pose));
         libraryRig.adjustLimbs();
       },
       previewLibrary(sample) {
@@ -294,6 +299,7 @@ async function buildVrmCharacter(gltf, imported = false, bodyShapeProfile) {
         if (wardrobe) motion.retarget(false, false);
       },
       applyPose(pose, hold, outfit) {
+        pose = swapPoseSides(pose);
         const shape = shapeKeys.map(key => pose[key]);
         const shapeChanged = shape.some((value, i) => value !== lastShape[i]);
         lastShape = shape;

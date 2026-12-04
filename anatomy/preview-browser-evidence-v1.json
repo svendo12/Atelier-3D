@@ -1,0 +1,654 @@
+{
+  "format": "atelier-preview-evidence",
+  "version": 1,
+  "receipts": [
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "project",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "camera",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "camera",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "mannequin",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "1723349349769e01d667dc44da0ebf0e5b564e462b2a91fdd8d64758187ca5ef",
+        "rig": {
+          "type": "atelier-procedural",
+          "version": "1"
+        },
+        "representation": "3d",
+        "pipeline": "e5114f407ec24e0d2660c9b2da51b33e4e7821d58e54324d9e1b48686c07a640",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "project",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "camera",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "camera",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "realistic-female",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "e74fa1ea806c502f2fe3297defd3f16ed225e0f655f2691ae2e23385e0a740db",
+        "rig": {
+          "type": "vrm-humanoid",
+          "version": "1.0"
+        },
+        "representation": "3d",
+        "pipeline": "15fd16aba10c8a8afb4658d9f7eb080657befd0eba28f8bf073c67f10166b2fc",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "aka",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "08a91b4e18bfd6199ebf15423cee244d165b510ada975c707ddc6693bfa0f3cd",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "aka",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "08a91b4e18bfd6199ebf15423cee244d165b510ada975c707ddc6693bfa0f3cd",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "project",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "aka",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "08a91b4e18bfd6199ebf15423cee244d165b510ada975c707ddc6693bfa0f3cd",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "aka",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "08a91b4e18bfd6199ebf15423cee244d165b510ada975c707ddc6693bfa0f3cd",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "aka",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "08a91b4e18bfd6199ebf15423cee244d165b510ada975c707ddc6693bfa0f3cd",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "midori",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "a7fd4b23ea509d5cc09d38a8c34449c19dac73bf285ee60de3a938c721e750c1",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "midori",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "a7fd4b23ea509d5cc09d38a8c34449c19dac73bf285ee60de3a938c721e750c1",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "project",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "wave"
+      },
+      "binding": {
+        "id": "midori",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "a7fd4b23ea509d5cc09d38a8c34449c19dac73bf285ee60de3a938c721e750c1",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "pose",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "midori",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "a7fd4b23ea509d5cc09d38a8c34449c19dac73bf285ee60de3a938c721e750c1",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    },
+    {
+      "method": "atelier-preview-browser@1",
+      "feature": "png",
+      "status": "pass",
+      "scope": {
+        "kind": "single-pose",
+        "id": "neutral"
+      },
+      "binding": {
+        "id": "midori",
+        "modelVersion": "bundled-1",
+        "modelFingerprint": "a7fd4b23ea509d5cc09d38a8c34449c19dac73bf285ee60de3a938c721e750c1",
+        "rig": {
+          "type": "openbone",
+          "version": "1"
+        },
+        "representation": "2.5d",
+        "pipeline": "56c0ce60e7b9e0b9688118f3989d3834429b5f489c06eb7c4c771444dec5c0b0",
+        "geometryState": "1371a3854f477e2ea6b8b4e4e167c967f1b488dd56fce94359ac60762444f9e1"
+      },
+      "source": {
+        "id": "chromium-built-in-workflows",
+        "digest": "9aa7f364dcb5ecb65ce8d41ebb1d8c7f05d64ee2724627fb8c78c6957a7fdaf1",
+        "environment": "Chromium 156.0.8078.79 / Linux / SwiftShader"
+      },
+      "issue": null
+    }
+  ]
+}
