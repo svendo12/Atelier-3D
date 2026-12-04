@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Atelier 3D – Creative Preview",
+  "short_name": "Atelier 3D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#24232B",
+  "theme_color": "#24232B",
+  "icons": [
+    {
+      "src": "icons/atelier-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icons/atelier-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
